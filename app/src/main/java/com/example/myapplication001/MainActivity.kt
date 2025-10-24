@@ -3,7 +3,6 @@ package com.example.myapplication001
 
 import android.os.Bundle
 import android.util.Log
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -14,240 +13,102 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
-// ---------- MODELO DE DATOS ----------
-data class Curso(
-    val id: Int,
-    val nombre: String,
-    val descripcion: String
-)
+data class Curso(val id: Int, val nombre: String)
 
-// ---------- ACTIVIDAD PRINCIPAL ----------
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme {
-                MainScreen()
+                TabSampleScreen()
             }
         }
     }
 }
 
-// ---------- PANTALLA PRINCIPAL CON MENÚ ----------
 @Composable
-fun MainScreen() {
-    var selectedScreen by remember { mutableStateOf(0) } // 0 = mutableList, 1 = stateList
-    val screens = listOf("MutableList", "StateList (Corregida)")
+fun TabSampleScreen() {
+    var selectedTabIndex by remember { mutableStateOf(0) }
+    val tabs = listOf("Lista A", "Lista B")
 
-    Row(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize()) {
 
-        // ---------- MENÚ LATERAL IZQUIERDO ----------
-        Column(
-            modifier = Modifier
-                .width(180.dp)
-                .fillMaxHeight()
-                .background(Color(0xFFEEEEEE))
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+        // ---------- TABS SUPERIORES ----------
+        TabRow(selectedTabIndex = selectedTabIndex) {
+            tabs.forEachIndexed { index, title ->
+                Tab(
+                    selected = selectedTabIndex == index,
+                    onClick = {
+                        selectedTabIndex = index
+                        Log.d("ComposeTab", "Cambiando a tab: $index")
+                    },
+                    text = { Text(title) }
+                )
+            }
+        }
+
+        // ---------- CONTENIDO DE TAB ----------
+        when (selectedTabIndex) {
+            0 -> ListaCursosA()
+            1 -> ListaCursosB()
+        }
+    }
+}
+
+// ---------- TAB 1 ----------
+@Composable
+fun ListaCursosA() {
+    val cursos = remember {
+        (1..20).map { Curso(it, "Curso A$it") }
+    }
+
+    Log.d("ComposeTab", "Renderizando TAB 1")
+
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFFE3F2FD))
+            .padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        items(cursos) { curso ->
             Text(
-                text = "Menú",
-                style = MaterialTheme.typography.titleMedium,
-                color = Color.Black
+                text = "ID: ${curso.id} | ${curso.nombre}",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(8.dp)
+                    .background(Color(0xFFBBDEFB))
             )
-            Divider()
-
-            screens.forEachIndexed { index, label ->
-                Button(
-                    onClick = { selectedScreen = index },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (selectedScreen == index)
-                            Color(0xFF448AFF) else Color(0xFFB0BEC5)
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(label)
-                }
-            }
-        }
-
-        // ---------- CONTENIDO PRINCIPAL ----------
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp)
-        ) {
-            when (selectedScreen) {
-                0 -> ListaMutableScreen()
-                1 -> ListaStateScreen()
-            }
         }
     }
 }
 
-// ---------- VERSIÓN INCORRECTA (mutableListOf, sin recomposición) ----------
+// ---------- TAB 2 ----------
 @Composable
-fun ListaMutableScreen() {
-    val context = LocalContext.current
-
-    var nombreCurso by remember { mutableStateOf("") }
-    var idCurso by remember { mutableStateOf("") }
-
-    // ❌ No observable
+fun ListaCursosB() {
     val cursos = remember {
-        mutableListOf<Curso>().apply {
-            for (i in 1..100) {
-                add(Curso(i, "Nombre $i", "Descripcion $i"))
-            }
-        }
+        (1..20).map { Curso(it, "Curso B$it") }
     }
 
-    Column(
+    Log.d("ComposeTab", "Renderizando TAB 2")
+
+    LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(8.dp)
+            .background(Color(0xFFE8F5E9))
+            .padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-
-        Text("Versión sin estado observable", color = Color.Red)
-
-        OutlinedTextField(
-            label = { Text("Id") },
-            value = idCurso,
-            onValueChange = { idCurso = it },
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        OutlinedTextField(
-            label = { Text("Nombre del curso") },
-            value = nombreCurso,
-            onValueChange = { nombreCurso = it },
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
-                onClick = {
-                    val index = idCurso.toIntOrNull()?.minus(1)
-                    if (index != null && index in cursos.indices) {
-                        var curso = cursos[index]
-                        curso = curso.copy(nombre = nombreCurso)
-                        cursos[index] = curso
-                        Toast.makeText(context, "Curso modificado (no visible)", Toast.LENGTH_SHORT).show()
-                    }
-                }
-            ) {
-                Text("Modificar")
-            }
-
-            Button(onClick = {
-                cursos.forEach {
-                    Log.d("ComposeTest", "Item: ${it.id} ${it.nombre}")
-                }
-            }) {
-                Text("Ver Lista (Logcat)")
-            }
-        }
-
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            items(cursos) {
-                Text(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp)
-                        .background(Color.LightGray)
-                        .padding(8.dp),
-                    text = "Item -> ${it.id} | ${it.nombre} | ${it.descripcion}"
-                )
-            }
-        }
-    }
-}
-
-// ---------- VERSIÓN CORRECTA (mutableStateListOf, reactiva) ----------
-@Composable
-fun ListaStateScreen() {
-    val context = LocalContext.current
-
-    var nombreCurso by remember { mutableStateOf("") }
-    var idCurso by remember { mutableStateOf("") }
-
-    // ✅ Observable: recomposición automática
-    val cursos = remember {
-        mutableStateListOf<Curso>().apply {
-            for (i in 1..100) {
-                add(Curso(i, "Nombre $i", "Descripcion $i"))
-            }
-        }
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(8.dp)
-    ) {
-
-        Text("Versión con estado observable", color = Color(0xFF2E7D32))
-
-        OutlinedTextField(
-            label = { Text("Id") },
-            value = idCurso,
-            onValueChange = { idCurso = it },
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        OutlinedTextField(
-            label = { Text("Nombre del curso") },
-            value = nombreCurso,
-            onValueChange = { nombreCurso = it },
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
-                onClick = {
-                    val index = idCurso.toIntOrNull()?.minus(1)
-                    if (index != null && index in cursos.indices) {
-                        cursos[index] = cursos[index].copy(nombre = nombreCurso)
-                        Toast.makeText(context, "Curso modificado", Toast.LENGTH_SHORT).show()
-                    }
-                }
-            ) {
-                Text("Modificar")
-            }
-
-            Button(onClick = {
-                cursos.forEach {
-                    Log.d("ComposeTest", "Item: ${it.id} ${it.nombre}")
-                }
-            }) {
-                Text("Ver Lista (Logcat)")
-            }
-        }
-
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            items(cursos) {
-                Text(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp)
-                        .background(Color(0xFFD0F0C0))
-                        .padding(8.dp),
-                    text = "Item -> ${it.id} | ${it.nombre} | ${it.descripcion}"
-                )
-            }
+        items(cursos) { curso ->
+            Text(
+                text = "ID: ${curso.id} | ${curso.nombre}",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(8.dp)
+                    .background(Color(0xFFA5D6A7))
+            )
         }
     }
 }

@@ -5,47 +5,39 @@
 
 # EXPLICACION
 
-En este ejemplo se muestran **dos formas de manejar listas en Jetpack Compose**, dentro de una misma aplicación.
-La interfaz está dividida en dos partes: un **menú lateral** y un **área de contenido** que cambia según la opción seleccionada.
-
-### 🧭 Menú lateral
-
-A la izquierda hay un **menú flotante** creado con un `Column` que contiene botones.
-Cada botón cambia el valor de `selectedScreen`, una variable de estado (`remember { mutableStateOf(0) }`) que indica qué pantalla se debe mostrar.
-Cuando el usuario pulsa un botón, Compose vuelve a componer el contenido de la derecha mostrando la vista correspondiente.
-
----
-
-### 📋 Pantalla 1: `ListaMutableScreen()`
-
-Esta versión usa:
+El ejemplo define un conjunto de pestañas (Tabs) usando `TabRow` y una variable de estado:
 
 ```kotlin
-val cursos = remember { mutableListOf<Curso>() }
+var selectedTabIndex by remember { mutableStateOf(0) }
 ```
 
-Aquí `mutableListOf()` crea una lista común de Kotlin, **no observable**.
-Aunque se modifiquen elementos, Compose no detecta los cambios porque la referencia de la lista sigue siendo la misma.
-Por eso, al presionar “Modificar”, el curso se cambia internamente, pero la interfaz **no se actualiza visualmente**.
-Solo se ve el cambio si se vuelve a componer toda la pantalla o se revisa el log con “Ver Lista (Logcat)”.
-
----
-
-### ✅ Pantalla 2: `ListaStateScreen()`
-
-En esta versión se usa:
+Esta variable indica cuál tab está activo.
+Cuando el usuario pulsa una pestaña, `selectedTabIndex` cambia, y **Compose recompone solo el contenido asociado al tab seleccionado**:
 
 ```kotlin
-val cursos = remember { mutableStateListOf<Curso>() }
+when (selectedTabIndex) {
+    0 -> ListaCursosA()
+    1 -> ListaCursosB()
+}
 ```
 
-`mutableStateListOf()` crea una lista **reactiva**.
-Cuando se cambia un elemento (por ejemplo, `cursos[index] = nuevoCurso`), Compose detecta el cambio y **recompone automáticamente** el ítem visible dentro del `LazyColumn`.
-De esta forma, al presionar “Modificar”, el cambio se refleja **de inmediato** en pantalla sin hacer scroll ni recargar.
+Cada `ListaCursosA()` y `ListaCursosB()` es un composable independiente con su propia `LazyColumn`.
+En los logs (`Log.d`), se imprime un mensaje solo cuando esa pantalla se compone, lo que permite verificar **qué tabs están siendo renderizados realmente**.
 
-### 💡 En resumen
+Si revisas Logcat mientras cambias de pestaña, verás:
 
-- El menú permite alternar entre ambas versiones.
-- La primera demuestra un manejo de lista no observable (`mutableListOf`).
-- La segunda muestra la forma correcta y reactiva (`mutableStateListOf`).
-- El ejemplo ilustra cómo Jetpack Compose **necesita estados observables** para actualizar la interfaz cuando cambian los datos.
+```
+Renderizando TAB 1
+Renderizando TAB 2
+```
+
+Esto demuestra que **Compose solo crea y muestra el contenido del tab actual**, y el otro **no se mantiene en memoria ni se renderiza en segundo plano**.
+
+### ❓Respuesta a la pregunta clave
+
+> **¿Si tengo 2 tabs, estoy por defecto en el tab 1, el tab 2 se está renderizando?**
+
+**No.**
+En Jetpack Compose, **solo se renderiza el tab visible**.
+El contenido del tab 2 **no se compone ni ocupa recursos** hasta que el usuario lo selecciona.
+Cuando cambias de tab, Compose destruye (descarta) el contenido anterior y **compone dinámicamente** el nuevo.
